@@ -15,7 +15,7 @@ class Controller:
 
         try:
             anno = int(self._view.txt_anno.value)
-        except ValueError:
+        except (ValueError, TypeError):
             self._view.show_alert("Inserisci un numero valido per l'anno.")
             return
         if anno < 1950 or anno > 2024:
@@ -23,6 +23,8 @@ class Controller:
             return
 
         self._model.build_weighted_graph(anno)
+        self._view.lista_visualizzazione_2.controls.clear()
+        self._view.lista_visualizzazione_3.controls.clear()
         self._view.lista_visualizzazione_1.controls.clear()
         self._view.lista_visualizzazione_1.controls.append(
             ft.Text(f"Grafo calcolato: {self._model.G.number_of_nodes()} nodi, {self._model.G.number_of_edges()} archi")
@@ -41,7 +43,7 @@ class Controller:
 
         try:
             soglia = float(self._view.txt_soglia.value)
-        except ValueError:
+        except (ValueError, TypeError):
             self._view.show_alert("Inserisci un numero valido per la soglia.")
             return
 
@@ -49,15 +51,60 @@ class Controller:
         if min_p is None:
             self._view.show_alert("Crea prima il grafo.")
             return
-        if soglia < min_p or soglia > max_p:
+        if not min_p <= soglia <= max_p:
             self._view.show_alert(f"Soglia fuori range ({min_p:.2f}-{max_p:.2f})")
             return
 
         minori, maggiori = self._model.count_edges_by_threshold(soglia)
+        self._view.lista_visualizzazione_3.controls.clear()
         self._view.lista_visualizzazione_2.controls.clear()
         self._view.lista_visualizzazione_2.controls.append(ft.Text(f"Archi < {soglia}: {minori}, Archi > {soglia}: {maggiori}"))
         self._view.page.update()
 
     """Implementare la parte di ricerca del cammino minimo"""
-    # TODO
+
+    def handle_cammino_minimo(self, e):
+        min_p, max_p = self._model.get_edges_weight_min_max()
+
+        if min_p is None:
+            self._view.show_alert("Crea prima il grafo.")
+            return
+
+        try:
+            soglia = float(self._view.txt_soglia.value)
+
+        except (ValueError, TypeError):
+            self._view.show_alert(
+                "Inserisci un numero valido per la soglia."
+            )
+            return
+
+        if not min_p <= soglia <= max_p:
+            self._view.show_alert(
+                f"Soglia fuori range ({min_p:.2f}-{max_p:.2f})"
+            )
+            return
+
+        cammino = self._model.get_cammino_minimo(soglia)
+
+        self._view.lista_visualizzazione_3.controls.clear()
+
+        if not cammino:
+            self._view.lista_visualizzazione_3.controls.append(
+                ft.Text("Nessun cammino valido trovato.")
+            )
+
+        else:
+            self._view.lista_visualizzazione_3.controls.append(
+                ft.Text("Cammino minimo:")
+            )
+
+            for a, b in zip(cammino, cammino[1:]):
+                peso = self._model.G[a][b]["weight"]
+
+                self._view.lista_visualizzazione_3.controls.append(
+                    ft.Text(f"{a} --> {b} [peso: {peso:.2f}]")
+                )
+
+        self._view.update()
 
